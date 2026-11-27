@@ -4,7 +4,7 @@
   programs.git.settings = {
     user = {
       name = "j202";
-      email = "j202@users.noreply.github.com";
+      email = "8105059+j202@users.noreply.github.com";
       signingKey = "6E56467981DB0B21";
     };
     commit.gpgsign = true;
