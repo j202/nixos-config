@@ -57,6 +57,7 @@ resizewindow
 windowrule
 keybind
 keybinds
+bracketleft
 submap
 cheatsheet
 # Waybar / Rofi config

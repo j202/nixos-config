@@ -128,7 +128,7 @@ in
           ];
           cancel = [
             "escape"
-            "ctrl+["
+            "ctrl+bracketleft"
           ];
         };
 
