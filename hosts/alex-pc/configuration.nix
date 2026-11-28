@@ -129,7 +129,20 @@
     # Widevine CDM is needed for DRM playback (Disney+ etc.)
     (chromium.override { enableWideVine = true; })
     ethtool
-    gittyup
+    # FindPkgLibraries.cmake runs find_library on its own already-resolved
+    # absolute path on a second call and fails under CMake 4.5; pass such paths through.
+    (gittyup.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace cmake/FindPkgLibraries.cmake \
+          --replace-fail \
+            'find_library(''${LIBRARY}_RESOLVED ''${LIBRARY} PATHS ''${''${prefix}_LIBRARY_DIRS})' \
+            'if(IS_ABSOLUTE "''${LIBRARY}")
+          set(''${LIBRARY}_RESOLVED "''${LIBRARY}")
+        else()
+          find_library(''${LIBRARY}_RESOLVED ''${LIBRARY} PATHS ''${''${prefix}_LIBRARY_DIRS})
+        endif()'
+      '';
+    }))
     nvme-cli
     obsidian
     proton-pass
