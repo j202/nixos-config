@@ -48,9 +48,8 @@ in
       end
       # gpg-connect-agent exits 0 even with no agent; test for a real reply.
       if gpg-connect-agent --homedir $fwd --no-autostart 'getinfo version' /bye 2>/dev/null | string match -q 'D *'
-        if not test -s $fwd/pubring.kbx
-          gpg --export ${config.programs.git.settings.user.signingKey} | gpg --homedir $fwd --import --quiet
-        end
+        # Re-import every login so key changes (new UIDs, expiry) carry over.
+        gpg --homedir ~/.gnupg --export ${config.programs.git.settings.user.signingKey} | gpg --homedir $fwd --import --quiet
         set -gx GNUPGHOME $fwd
         # A tty here means nothing to the client's pinentry; unset, it
         # falls back to the client's own terminal.
