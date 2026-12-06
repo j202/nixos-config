@@ -36,3 +36,6 @@ __pycache__/
 # System-specific files
 .DS_Store
 Thumbs.db
+
+# Claude Code local settings
+.claude/
