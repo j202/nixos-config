@@ -9,8 +9,20 @@
       NewTabPageLocation = "https://home.alex-sh.co.uk";
       # Proton Pass handles credentials and autofill instead.
       PasswordManagerEnabled = false;
-      AutofillAddressEnabled = false;
-      AutofillCreditCardEnabled = false;
+      # Replaces AutofillAddressEnabled/AutofillCreditCardEnabled (deprecated
+      # in M156). deals_and_rewards takes effect from M161; older versions ignore it.
+      AutofillSettings = [
+        {
+          url_pattern = "*";
+          blocked_types = [
+            "contact_info"
+            "identity_docs"
+            "travel"
+            "payments"
+            "deals_and_rewards"
+          ];
+        }
+      ];
     };
     extensions = [
       "ddkjiahejlhfcafbddmgiahcphecmpfh" # uBlock Origin Lite (MV3)
