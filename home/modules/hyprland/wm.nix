@@ -307,7 +307,7 @@ in
         {
           name = "opaque-fullscreen-browser";
           match = {
-            class = "^chromium-browser$";
+            class = "^(brave-browser|chromium-browser)$";
             fullscreen = true;
           };
           opacity = "1.0 override 1.0 override";

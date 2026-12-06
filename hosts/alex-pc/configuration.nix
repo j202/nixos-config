@@ -8,6 +8,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./browsers.nix
     ./de1-soc.nix
     ../../modules/base.nix
     ../../modules/desktop.nix
@@ -104,30 +105,8 @@
     ];
   };
 
-  # Policy-managed extensions (read from /etc/chromium/policies). IDs are
-  # Chrome Web Store IDs.
-  programs.chromium = {
-    enable = true;
-    extraOpts = {
-      NewTabPageLocation = "https://home.alex-sh.co.uk";
-      # Proton Pass handles credentials and autofill instead.
-      PasswordManagerEnabled = false;
-      AutofillAddressEnabled = false;
-      AutofillCreditCardEnabled = false;
-    };
-    extensions = [
-      "ddkjiahejlhfcafbddmgiahcphecmpfh" # uBlock Origin Lite (MV3)
-      "pkehgijcmpdhfbdbbnkijodmdjhbjlgp" # Privacy Badger
-      "dbepggeogbaibhgnhhndojpepiihcmeb" # Vimium
-      "ghmbeldphafepmbegfdlkpapadhbakde" # Proton Pass
-      "jplgfhpmjnbigmhklmmbgecoobifkmpa" # Proton VPN
-    ];
-  };
-
   # Wayland-specific and PC-only packages
   environment.systemPackages = with pkgs; [
-    # Widevine CDM is needed for DRM playback (Disney+ etc.)
-    (chromium.override { enableWideVine = true; })
     ethtool
     # FindPkgLibraries.cmake runs find_library on its own already-resolved
     # absolute path on a second call and fails under CMake 4.5; pass such paths through.
