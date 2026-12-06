@@ -108,6 +108,7 @@ libsecret
 xterm
 terminfo
 # Dev tools
+awscli
 argcomplete
 clippy
 commitizen

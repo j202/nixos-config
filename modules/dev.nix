@@ -11,6 +11,7 @@
     with pkgs;
     [
       ansible
+      awscli2
       cargo
       clippy
       commitizen
@@ -44,6 +45,7 @@
       rustfmt
       shellcheck
       shfmt
+      ssm-session-manager-plugin
       statix
       tree-sitter
       ty
