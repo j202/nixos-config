@@ -96,6 +96,7 @@ in
       cliphist
       wl-clip-persist
       imv
+      snapshot
       thunar
       thunar-archive-plugin
       tumbler
