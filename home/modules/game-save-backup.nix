@@ -22,6 +22,36 @@ let
     ];
     text = builtins.readFile ./game-backup-run.sh;
   };
+
+  # Started by the Steam wrapper below as its own user service: waits for the
+  # game to exit, then queues its backup.
+  gameBackupWatch = pkgs.writeShellApplication {
+    name = "game-backup-watch";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.util-linux # logger
+    ];
+    text = ''
+      # Args: PID to wait for, game name (empty if unknown).
+      game_name="$2"
+      display_name="''${game_name:-<unknown>}"
+      tail --pid="$1" -f /dev/null
+
+      # Written to tmp/ first and moved into pending/ so the path unit (and the
+      # drain loop) only ever see a fully-written entry. A fresh filename per
+      # entry means a second game closing before the first is drained queues
+      # alongside it instead of clobbering it.
+      queue_dir="$HOME/.cache/game-backup-queue"
+      if mkdir -p "$queue_dir/tmp" "$queue_dir/pending" \
+        && entry="$(mktemp "$queue_dir/tmp/XXXXXX")" \
+        && printf '%s' "$game_name" > "$entry" \
+        && mv "$entry" "$queue_dir/pending/"; then
+        logger --tag game-save-backup --priority user.info "steam watcher: queued backup for game='$display_name'"
+      else
+        logger --tag game-save-backup --priority user.err "steam watcher: failed to queue backup for game='$display_name'"
+      fi
+    '';
+  };
 in
 {
   xdg.configFile."ludusavi/config.yaml".source =
@@ -55,40 +85,20 @@ in
         # checks for manifest updates over the network otherwise, which can
         # occasionally add a large, unpredictable delay.
         game_name="$(ludusavi --no-manifest-update find --steam-id "''${SteamAppId:-}" --backup --api 2>/dev/null | jq -r '.games | keys[0] // empty')"
+        # Steam waits for this wrapper to exit before it considers the game
+        # closed (so backing up here left Steam Link on a black screen), and the
+        # 64-bit client appears to kill the game's whole systemd scope on exit,
+        # wrapper included. So nothing can run here after the game: a separate
+        # user service, outside that scope, waits for this PID to go away and
+        # queues the backup, which game-backup-trigger.path (below) picks up.
+        ${pkgs.systemd}/bin/systemd-run --user --collect --quiet \
+          ${gameBackupWatch}/bin/game-backup-watch "$$" "$game_name" \
+          || logger --tag game-save-backup --priority user.err "steam wrapper: failed to start watcher for game='$game_name'"
         # `env "$@"` (rather than a bare "$@") means leading NAME=value tokens
         # from any existing env-var-prefix launch options still get applied
         # correctly regardless of position, so this wrapper always goes at the
         # very front — no per-game placement rules to remember.
-        env "$@"
-        # Steam (and a Steam Link client streaming it) waits for this wrapper
-        # to exit before it considers the game closed — running the backup
-        # here directly left the stream on a black screen for however long
-        # the upload took (~18s, measured). Steam can also kill stray child
-        # processes once it decides the game has exited, so backgrounding the
-        # backup from here isn't enough either — it needs to never be a
-        # descendant of this process at all. So just queue it and exit
-        # immediately: game-backup-trigger.path (below) watches the queue
-        # directory independently of Steam's process tree and drains it after
-        # this wrapper is already gone. Written to tmp/ first and moved into
-        # pending/ so the path unit (and the drain loop) only ever see a
-        # fully-written entry, never a half-written one; a fresh filename per
-        # entry (rather than one shared file) means a second game closing
-        # before the first is drained queues alongside it instead of
-        # clobbering it.
-        # Logged here (rather than assumed silent-success) since this is the
-        # one step with no `set -e` protecting it — a failure here would
-        # otherwise leave no journal trail at all, just saves that quietly
-        # stop getting backed up.
-        display_name="''${game_name:-<unknown>}"
-        queue_dir="$HOME/.cache/game-backup-queue"
-        if mkdir -p "$queue_dir/tmp" "$queue_dir/pending" \
-          && entry="$(mktemp "$queue_dir/tmp/XXXXXX")" \
-          && printf '%s' "''${game_name}" > "$entry" \
-          && mv "$entry" "$queue_dir/pending/$(basename "$entry")"; then
-          logger --tag game-save-backup --priority user.info "steam wrapper: queued backup for game='$display_name'"
-        else
-          logger --tag game-save-backup --priority user.err "steam wrapper: failed to queue backup for game='$display_name'"
-        fi
+        exec env "$@"
       '';
     };
 
@@ -106,11 +116,9 @@ in
         # Lutris provides the game's title via GAME_NAME (renamed from an
         # earlier lowercase game_name — check both for safety) to post-exit
         # scripts, so this generalizes to any Lutris game, not just one.
-        # Same reason as the Steam wrapper: queue instead of running inline,
-        # so Lutris isn't left waiting on the backup/upload before it
-        # considers the game closed — see the comment there for why this is
-        # a queue directory rather than just running/backgrounding it here,
-        # and why this step in particular is logged explicitly.
+        # Queue instead of running inline, so Lutris isn't left waiting on the
+        # backup/upload before it considers the game closed. Logged explicitly
+        # since a failure here would otherwise leave no journal trail at all.
         resolved_name="''${GAME_NAME:-''${game_name:-}}"
         display_name="''${resolved_name:-<unknown>}"
         queue_dir="$HOME/.cache/game-backup-queue"
@@ -161,7 +169,7 @@ in
         };
       };
 
-      # Drains ~/.cache/game-backup-queue/pending, queued by the Steam wrapper /
+      # Drains ~/.cache/game-backup-queue/pending, queued by the Steam watcher /
       # Lutris trigger script above rather than run directly by either of them —
       # see the comment in the Steam wrapper for why. Loops rather than handling
       # just one entry so a backlog (e.g. two games closed in quick succession)
