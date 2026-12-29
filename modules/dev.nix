@@ -14,7 +14,12 @@
       awscli2
       cargo
       clippy
-      commitizen
+      # nixpkgs bumped deprecated to 3.x but commitizen still pins <2, and this test's
+      # regression snapshot is missing from the source; drop once fixed upstream.
+      (commitizen.overridePythonAttrs (old: {
+        pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "deprecated" ];
+        disabledTests = (old.disabledTests or [ ]) ++ [ "test_breaking_change_content_v1_beta" ];
+      }))
       cspell
       gcc
       gh

@@ -108,20 +108,7 @@
   # Wayland-specific and PC-only packages
   environment.systemPackages = with pkgs; [
     ethtool
-    # FindPkgLibraries.cmake runs find_library on its own already-resolved
-    # absolute path on a second call and fails under CMake 4.5; pass such paths through.
-    (gittyup.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace cmake/FindPkgLibraries.cmake \
-          --replace-fail \
-            'find_library(''${LIBRARY}_RESOLVED ''${LIBRARY} PATHS ''${''${prefix}_LIBRARY_DIRS})' \
-            'if(IS_ABSOLUTE "''${LIBRARY}")
-          set(''${LIBRARY}_RESOLVED "''${LIBRARY}")
-        else()
-          find_library(''${LIBRARY}_RESOLVED ''${LIBRARY} PATHS ''${''${prefix}_LIBRARY_DIRS})
-        endif()'
-      '';
-    }))
+    gittyup
     nvme-cli
     obsidian
     proton-pass

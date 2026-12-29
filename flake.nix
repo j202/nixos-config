@@ -204,7 +204,7 @@
 
       nixosConfigurations = {
 
-        # Dell XPS M1330 — pinned to nixos-25.11 stable
+        # Dell XPS M1330 — pinned to nixos-26.05 stable
         xpsm1330 = nixpkgs-stable.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
